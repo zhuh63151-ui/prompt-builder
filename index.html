@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI视频提示词拼装器</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-subtle: #f2f1ec;
+      --border: #e4e2da;
+      --border-strong: #c9c6bc;
+      --text: #1f1f1c;
+      --text-secondary: #62615a;
+      --accent: #1f1f1c;
+      --accent-hover: #33332e;
+      --accent-text: #ffffff;
+      --success: #2a6a4b;
+      --success-bg: #ebf4ef;
+      --success-border: #c5dfd1;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 2px rgba(20, 20, 18, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      line-height: 1.6;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 22px;
+      padding: 0 2px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card + .card {
+      margin-top: 14px;
+    }
+
+    .group {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .group + .group {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .group legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .group-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .option {
+      position: relative;
+      display: inline-flex;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .option span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 15px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background-color: var(--surface-subtle);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease,
+        color 0.15s ease;
+    }
+
+    .option:hover span {
+      border-color: var(--border-strong);
+      background-color: #eceae3;
+    }
+
+    .option input[type="radio"]:checked + span {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .option input[type="radio"]:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .result-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .output-box {
+      padding: 16px;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 22px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-md);
+      background-color: var(--accent);
+      color: var(--accent-text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .copy-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .copy-btn.is-copied {
+      background-color: var(--success);
+      border-color: var(--success);
+    }
+
+    .copy-status {
+      font-size: 13px;
+      color: var(--success);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .copy-status.is-visible {
+      opacity: 1;
+    }
+
+    .copy-status.is-error {
+      color: #a63a3a;
+    }
+
+    .footer-note {
+      margin: 14px 4px 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .history-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .clear-btn {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease,
+        border-color 0.15s ease;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .clear-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .clear-btn[hidden] {
+      display: none;
+    }
+
+    .history-empty {
+      margin: 0;
+      padding: 18px 14px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .history-item {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background-color: var(--surface-subtle);
+    }
+
+    .history-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 6px;
+    }
+
+    .history-item-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .history-item-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .history-item-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .history-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mini-btn {
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease,
+        color 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--border-strong);
+      background-color: #eceae3;
+    }
+
+    .mini-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mini-btn.is-copied {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .mini-btn.is-delete {
+      color: var(--text-secondary);
+    }
+
+    .mini-btn.is-delete:hover {
+      color: #a63a3a;
+      border-color: #dfbdbd;
+      background-color: #f8efef;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 20px 12px 36px;
+      }
+
+      .header h1 {
+        font-size: 21px;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      .option span {
+        min-height: 42px;
+        padding: 8px 13px;
+      }
+
+      .copy-btn {
+        width: 100%;
+      }
+
+      .copy-status {
+        width: 100%;
+        text-align: center;
+      }
+
+      .history-item-actions {
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>AI视频提示词拼装器</h1>
+      <p>选好场景、光线和镜头，实时生成接近手机实拍的自然写实提示词。</p>
+    </header>
+
+    <section class="card" aria-label="选项设置">
+      <fieldset class="group">
+        <legend>场景 <span class="group-hint">单选</span></legend>
+        <div class="options" id="scene-options"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>光线 <span class="group-hint">单选</span></legend>
+        <div class="options" id="light-options"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>镜头 <span class="group-hint">单选</span></legend>
+        <div class="options" id="camera-options"></div>
+      </fieldset>
+    </section>
+
+    <section class="card" aria-label="生成结果">
+      <div class="result-head">
+        <h2 class="result-title">生成的视频提示词</h2>
+        <span class="result-meta" id="selection-summary"></span>
+      </div>
+
+      <div class="output-box" id="prompt-output" aria-live="polite"></div>
+
+      <div class="actions">
+        <button type="button" class="copy-btn" id="copy-btn">复制提示词</button>
+        <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="历史记录">
+      <div class="history-head">
+        <div class="history-title-wrap">
+          <h2 class="result-title">历史记录</h2>
+          <span class="result-meta" id="history-count"></span>
+        </div>
+        <button type="button" class="clear-btn" id="clear-history-btn" hidden>清空</button>
+      </div>
+
+      <p class="history-empty" id="history-empty">还没有复制记录，点击「复制提示词」后会自动保存在这里。</p>
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+
+    <p class="footer-note">记录保存在当前浏览器本地，刷新页面不会丢失。</p>
+  </main>
+
+  <script>
+    // 1. 选项数据：每个按钮的名字和它对应的提示词描述
+    const OPTIONS = {
+      scene: [
+        {
+          label: "窗边日常",
+          text: "靠近窗户的居家日常空间，轻薄窗帘被微风轻轻带起，窗台或桌面自然摆放着水杯、书本等生活小物，人物在窗边停留或做着简单日常动作，窗外隐约露出真实的楼房与树影"
+        },
+        {
+          label: "沿海公路",
+          text: "开阔的沿海公路一侧，护栏外是起伏的真实海面与远处低矮的海岸线，偶尔有车辆安静驶过，海风吹动发丝和衣角，路面保留自然的粗糙颗粒与路标细节"
+        },
+        {
+          label: "便利店门口",
+          text: "街角便利店门口的真实生活场景，玻璃门里透出货架与收银台的日常陈设，门外人行道上有零星行人与停放的电动车，地上可见自然的砖缝与细微生活痕迹"
+        },
+        {
+          label: "雨天古寺",
+          text: "细雨中的古寺庭院，深色瓦片和石板路被雨水打湿，屋檐偶尔滴落水珠，木质廊柱与墙面带有岁月留下的斑驳纹理，远处树叶沉静摇曳，氛围安静克制"
+        },
+        {
+          label: "城市街景",
+          text: "普通城市街道的日常片段，两侧是寻常商铺、行道树和招牌，人行道上有自然走动的人群与缓慢通过的车辆，环境层次真实不拥挤，充满烟火气"
+        }
+      ],
+      light: [
+        {
+          label: "柔和自然光",
+          text: "整体为柔和自然光，光线均匀不刺眼，明暗过渡平缓真实，色彩克制不拉高饱和度，忠实保留肤色、衣物和环境的原本质感"
+        },
+        {
+          label: "阴天漫反射",
+          text: "整体为阴天漫反射光，没有生硬的强烈阴影，色调偏中性柔和，暗部细节清晰自然，画面安静耐看"
+        },
+        {
+          label: "清晨微光",
+          text: "整体为清晨微光，天空带着刚亮时的清透灰蓝，光照轻柔偏冷，亮部干净不发白，空气感自然朴素"
+        }
+      ],
+      camera: [
+        {
+          label: "手持轻微晃动",
+          text: "镜头采用手持轻微晃动拍摄，保留自然的呼吸感与细小抖动，构图略带随性但不凌乱，像用手机随手录下的生活画面"
+        },
+        {
+          label: "一个连续长镜头无剪辑",
+          text: "采用一个连续长镜头无剪辑推进，机位平稳跟随主体动作与环境自然流动，不切镜、不变焦炫技，时间感连贯真实"
+        },
+        {
+          label: "朋友视角跟拍",
+          text: "采用朋友视角跟拍，保持半步到两步的亲近距离，视线与人眼齐平，伴随步行节奏自然起伏，像同行朋友拿手机拍下的记录"
+        }
+      ]
+    };
+
+    // 末尾固定的限制句
+    const FIXED_ENDING = "不要夸张光柱，不要镜头光晕，不要过度磨皮，不要塑料皮肤。";
+
+    // 历史记录在浏览器本地存储里用的名字和最多保留条数
+    const HISTORY_KEY = "ai_video_prompt_history_v1";
+    const MAX_HISTORY = 50;
+
+    // 2. 当前选中的选项（默认每组选第一个）
+    const state = {
+      scene: 0,
+      light: 0,
+      camera: 0
+    };
+
+    // 找到页面上需要操作的元素
+    const promptOutput = document.getElementById("prompt-output");
+    const selectionSummary = document.getElementById("selection-summary");
+    const copyBtn = document.getElementById("copy-btn");
+    const copyStatus = document.getElementById("copy-status");
+    const historyCount = document.getElementById("history-count");
+    const historyEmpty = document.getElementById("history-empty");
+    const historyList = document.getElementById("history-list");
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+    let feedbackTimer = null;
+    let historyItems = loadHistory();
+
+    // 3. 把三组单选按钮画到页面上
+    function renderOptions(groupKey, containerId) {
+      const container = document.getElementById(containerId);
+      const list = OPTIONS[groupKey];
+
+      list.forEach((item, index) => {
+        const label = document.createElement("label");
+        label.className = "option";
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = groupKey;
+        input.value = String(index);
+        input.checked = state[groupKey] === index;
+
+        input.addEventListener("change", () => {
+          state[groupKey] = index;
+          updatePrompt();
+        });
+
+        const text = document.createElement("span");
+        text.textContent = item.label;
+
+        label.appendChild(input);
+        label.appendChild(text);
+        container.appendChild(label);
+      });
+    }
+
+    // 4. 根据当前选择拼出完整提示词
+    function buildPrompt() {
+      const sceneItem = OPTIONS.scene[state.scene];
+      const lightItem = OPTIONS.light[state.light];
+      const cameraItem = OPTIONS.camera[state.camera];
+
+      return (
+        "自然写实风格，接近普通手机原相机实拍，画面保留细微颗粒感，人物表情自然、皮肤保留真实纹理。" +
+        sceneItem.text + "；" +
+        lightItem.text + "；" +
+        cameraItem.text + "。" +
+        FIXED_ENDING
+      );
+    }
+
+    // 读取与保存历史记录（使用浏览器 localStorage，刷新不丢）
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+      } catch (err) {
+        // 如果浏览器禁止本地存储，忽略保存错误，不影响正常复制
+      }
+    }
+
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hour = String(date.getHours()).padStart(2, "0");
+      const minute = String(date.getMinutes()).padStart(2, "0");
+      return month + "-" + day + " " + hour + ":" + minute;
+    }
+
+    function addHistoryItem(text, summary) {
+      // 如果已有完全相同的记录，先去掉旧的，再把最新的放到最上面
+      historyItems = historyItems.filter((item) => item.text !== text);
+      historyItems.unshift({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        summary: summary,
+        text: text,
+        time: Date.now()
+      });
+
+      if (historyItems.length > MAX_HISTORY) {
+        historyItems = historyItems.slice(0, MAX_HISTORY);
+      }
+
+      saveHistory();
+      renderHistory();
+    }
+
+    function removeHistoryItem(id) {
+      historyItems = historyItems.filter((item) => item.id !== id);
+      saveHistory();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      const total = historyItems.length;
+
+      historyCount.textContent = total > 0 ? total + " 条" : "";
+      historyEmpty.hidden = total > 0;
+      clearHistoryBtn.hidden = total === 0;
+
+      historyItems.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+
+        const top = document.createElement("div");
+        top.className = "history-item-top";
+
+        const meta = document.createElement("span");
+        meta.className = "history-item-meta";
+        meta.textContent = item.summary || "自定义提示词";
+
+        const time = document.createElement("span");
+        time.className = "history-item-time";
+        time.textContent = formatTime(item.time);
+
+        top.appendChild(meta);
+        top.appendChild(time);
+
+        const text = document.createElement("p");
+        text.className = "history-item-text";
+        text.textContent = item.text;
+
+        const actions = document.createElement("div");
+        actions.className = "history-item-actions";
+
+        const recopyBtn = document.createElement("button");
+        recopyBtn.type = "button";
+        recopyBtn.className = "mini-btn";
+        recopyBtn.textContent = "复制";
+        recopyBtn.addEventListener("click", async () => {
+          const ok = await copyText(item.text);
+          if (ok) {
+            recopyBtn.textContent = "已复制";
+            recopyBtn.classList.add("is-copied");
+            setTimeout(() => {
+              recopyBtn.textContent = "复制";
+              recopyBtn.classList.remove("is-copied");
+            }, 1500);
+          }
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "mini-btn is-delete";
+        deleteBtn.textContent = "删除";
+        deleteBtn.addEventListener("click", () => {
+          removeHistoryItem(item.id);
+        });
+
+        actions.appendChild(recopyBtn);
+        actions.appendChild(deleteBtn);
+
+        li.appendChild(top);
+        li.appendChild(text);
+        li.appendChild(actions);
+        historyList.appendChild(li);
+      });
+    }
+
+    // 5. 更新页面显示
+    function updatePrompt() {
+      const fullPrompt = buildPrompt();
+      const sceneLabel = OPTIONS.scene[state.scene].label;
+      const lightLabel = OPTIONS.light[state.light].label;
+      const cameraLabel = OPTIONS.camera[state.camera].label;
+
+      promptOutput.textContent = fullPrompt;
+      selectionSummary.textContent =
+        sceneLabel + " · " + lightLabel + " · " + cameraLabel + " · " + fullPrompt.length + " 字";
+    }
+
+    // 6. 复制文字到剪贴板（兼容直接双击打开本地文件的情况）
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // 如果系统拒绝剪贴板 API，继续尝试下面的备用方法
+        }
+      }
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (err) {
+        copied = false;
+      }
+
+      document.body.removeChild(textarea);
+      return copied;
+    }
+
+    function showFeedback(message, isError) {
+      clearTimeout(feedbackTimer);
+
+      copyStatus.textContent = message;
+      copyStatus.classList.add("is-visible");
+      copyStatus.classList.toggle("is-error", Boolean(isError));
+
+      if (!isError) {
+        copyBtn.textContent = "已复制";
+        copyBtn.classList.add("is-copied");
+      }
+
+      feedbackTimer = setTimeout(() => {
+        copyStatus.classList.remove("is-visible", "is-error");
+        copyBtn.textContent = "复制提示词";
+        copyBtn.classList.remove("is-copied");
+      }, 2000);
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      const text = promptOutput.textContent;
+      const summary =
+        OPTIONS.scene[state.scene].label + " · " +
+        OPTIONS.light[state.light].label + " · " +
+        OPTIONS.camera[state.camera].label;
+
+      const ok = await copyText(text);
+      if (ok) {
+        addHistoryItem(text, summary);
+        showFeedback("已复制到剪贴板，并已加入历史记录。", false);
+      } else {
+        addHistoryItem(text, summary);
+        showFeedback("自动复制失败，已先为你存入历史记录，请手动复制。", true);
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      historyItems = [];
+      saveHistory();
+      renderHistory();
+    });
+
+    // 初始化页面
+    renderOptions("scene", "scene-options");
+    renderOptions("light", "light-options");
+    renderOptions("camera", "camera-options");
+    updatePrompt();
+    renderHistory();
+  </script>
+</body>
+</html>
