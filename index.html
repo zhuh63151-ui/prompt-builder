@@ -234,6 +234,33 @@
       border-color: var(--success);
     }
 
+    .random-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .random-btn:hover {
+      background-color: #eceae3;
+      border-color: #b5b2a6;
+    }
+
+    .random-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .copy-status {
       font-size: 13px;
       color: var(--success);
@@ -418,7 +445,8 @@
         padding: 8px 13px;
       }
 
-      .copy-btn {
+      .copy-btn,
+      .random-btn {
         width: 100%;
       }
 
@@ -437,13 +465,18 @@
   <main class="container">
     <header class="header">
       <h1>AI视频提示词拼装器</h1>
-      <p>选好场景、光线和镜头，实时生成接近手机实拍的自然写实提示词。</p>
+      <p>选好场景、人物动作、光线和镜头，实时生成接近手机实拍的自然写实提示词。</p>
     </header>
 
     <section class="card" aria-label="选项设置">
       <fieldset class="group">
         <legend>场景 <span class="group-hint">单选</span></legend>
         <div class="options" id="scene-options"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>人物动作 <span class="group-hint">单选</span></legend>
+        <div class="options" id="action-options"></div>
       </fieldset>
 
       <fieldset class="group">
@@ -454,6 +487,11 @@
       <fieldset class="group">
         <legend>镜头 <span class="group-hint">单选</span></legend>
         <div class="options" id="camera-options"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>时长 / 画幅 <span class="group-hint">单选</span></legend>
+        <div class="options" id="format-options"></div>
       </fieldset>
     </section>
 
@@ -467,6 +505,7 @@
 
       <div class="actions">
         <button type="button" class="copy-btn" id="copy-btn">复制提示词</button>
+        <button type="button" class="random-btn" id="random-btn">随机来一条</button>
         <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
       </div>
     </section>
@@ -493,15 +532,18 @@
       scene: [
         {
           label: "窗边日常",
-          text: "靠近窗户的居家日常空间，轻薄窗帘被微风轻轻带起，窗台或桌面自然摆放着水杯、书本等生活小物，人物在窗边停留或做着简单日常动作，窗外隐约露出真实的楼房与树影"
+          text: "靠近窗户的居家日常空间，轻薄窗帘被微风轻轻带起，窗台或桌面自然摆放着水杯、书本等生活小物，人物在窗边停留或做着简单日常动作，窗外隐约露出真实的楼房与树影",
+          emptyText: "靠近窗户的居家日常空间，轻薄窗帘被微风轻轻带起，窗台或桌面自然摆放着水杯、书本等生活小物，窗外隐约露出真实的楼房与树影"
         },
         {
           label: "沿海公路",
-          text: "开阔的沿海公路一侧，护栏外是起伏的真实海面与远处低矮的海岸线，偶尔有车辆安静驶过，海风吹动发丝和衣角，路面保留自然的粗糙颗粒与路标细节"
+          text: "开阔的沿海公路一侧，护栏外是起伏的真实海面与远处低矮的海岸线，偶尔有车辆安静驶过，海风吹动发丝和衣角，路面保留自然的粗糙颗粒与路标细节",
+          emptyText: "开阔的沿海公路一侧，护栏外是起伏的真实海面与远处低矮的海岸线，偶尔有车辆安静驶过，海风掠过护栏和路面，路面保留自然的粗糙颗粒与路标细节"
         },
         {
           label: "便利店门口",
-          text: "街角便利店门口的真实生活场景，玻璃门里透出货架与收银台的日常陈设，门外人行道上有零星行人与停放的电动车，地上可见自然的砖缝与细微生活痕迹"
+          text: "街角便利店门口的真实生活场景，玻璃门里透出货架与收银台的日常陈设，门外人行道上有零星行人与停放的电动车，地上可见自然的砖缝与细微生活痕迹",
+          emptyText: "街角便利店门口的真实生活场景，玻璃门里透出货架与收银台的日常陈设，门外人行道空着，路边停放着电动车，地上可见自然的砖缝与细微生活痕迹"
         },
         {
           label: "雨天古寺",
@@ -509,13 +551,38 @@
         },
         {
           label: "城市街景",
-          text: "普通城市街道的日常片段，两侧是寻常商铺、行道树和招牌，人行道上有自然走动的人群与缓慢通过的车辆，环境层次真实不拥挤，充满烟火气"
+          text: "普通城市街道的日常片段，两侧是寻常商铺、行道树和招牌，人行道上有自然走动的人群与缓慢通过的车辆，环境层次真实不拥挤，充满烟火气",
+          emptyText: "普通城市街道的安静片段，两侧是寻常商铺、行道树和招牌，人行道与街面保持空旷克制，偶有车辆缓慢驶过，环境层次真实"
+        }
+      ],
+      action: [
+        {
+          label: "回头看镜头说一句话，然后低头看手机",
+          text: "人物回头看镜头自然说一句话，语调轻松生活化，说完后顺势低头看手机"
+        },
+        {
+          label: "在窗边慢慢浇花，偶尔看向窗外",
+          text: "人物在窗边慢慢浇花，动作轻缓连贯，偶尔抬头望向窗外停留片刻"
+        },
+        {
+          label: "推开便利店门走出来，手里拎着袋子",
+          text: "人物推开便利店门自然走出来，手里拎着刚买好的袋子，脚步放松地往前走"
+        },
+        {
+          label: "边走边和朋友聊天，笑出声",
+          text: "人物边走边和身旁的朋友随口聊天，说到自然处轻轻笑出声，神态松弛"
+        },
+        {
+          label: "无人物，只有环境和声音",
+          isNoPerson: true,
+          text: "纯环境空镜，聚焦风吹物动、水滴光影等细微变化，以清晰的现场环境声与空间混响自然推进氛围"
         }
       ],
       light: [
         {
           label: "柔和自然光",
-          text: "整体为柔和自然光，光线均匀不刺眼，明暗过渡平缓真实，色彩克制不拉高饱和度，忠实保留肤色、衣物和环境的原本质感"
+          text: "整体为柔和自然光，光线均匀不刺眼，明暗过渡平缓真实，色彩克制不拉高饱和度，忠实保留肤色、衣物和环境的原本质感",
+          emptyText: "整体为柔和自然光，光线均匀不刺眼，明暗过渡平缓真实，色彩克制不拉高饱和度，忠实保留建筑、物件和环境的原本质感"
         },
         {
           label: "阴天漫反射",
@@ -533,11 +600,27 @@
         },
         {
           label: "一个连续长镜头无剪辑",
-          text: "采用一个连续长镜头无剪辑推进，机位平稳跟随主体动作与环境自然流动，不切镜、不变焦炫技，时间感连贯真实"
+          text: "采用一个连续长镜头无剪辑推进，机位平稳跟随主体动作与环境自然流动，不切镜、不变焦炫技，时间感连贯真实",
+          emptyText: "采用一个连续长镜头无剪辑推进，机位平稳随环境细节与空间纵深自然流动，不切镜、不变焦炫技，时间感连贯真实"
         },
         {
           label: "朋友视角跟拍",
-          text: "采用朋友视角跟拍，保持半步到两步的亲近距离，视线与人眼齐平，伴随步行节奏自然起伏，像同行朋友拿手机拍下的记录"
+          text: "采用朋友视角跟拍，保持半步到两步的亲近距离，视线与人眼齐平，伴随步行节奏自然起伏，像同行朋友拿手机拍下的记录",
+          emptyText: "保持平视的低扰动缓慢推进视角，伴随空间节奏自然轻微起伏，像随手拿手机记录下的现场画面"
+        }
+      ],
+      format: [
+        {
+          label: "15 秒竖屏 9:16",
+          text: "时长约 15 秒，竖屏 9:16 画幅，适合手机全屏观看"
+        },
+        {
+          label: "15 秒横屏 16:9",
+          text: "时长约 15 秒，横屏 16:9 画幅，保留更宽的环境空间关系"
+        },
+        {
+          label: "30 秒多镜头拼接",
+          text: "时长约 30 秒，多镜头自然拼接，按时间顺序平滑衔接"
         }
       ]
     };
@@ -552,14 +635,17 @@
     // 2. 当前选中的选项（默认每组选第一个）
     const state = {
       scene: 0,
+      action: 0,
       light: 0,
-      camera: 0
+      camera: 0,
+      format: 0
     };
 
     // 找到页面上需要操作的元素
     const promptOutput = document.getElementById("prompt-output");
     const selectionSummary = document.getElementById("selection-summary");
     const copyBtn = document.getElementById("copy-btn");
+    const randomBtn = document.getElementById("random-btn");
     const copyStatus = document.getElementById("copy-status");
     const historyCount = document.getElementById("history-count");
     const historyEmpty = document.getElementById("history-empty");
@@ -569,7 +655,7 @@
     let feedbackTimer = null;
     let historyItems = loadHistory();
 
-    // 3. 把三组单选按钮画到页面上
+    // 3. 把五组单选按钮画到页面上
     function renderOptions(groupKey, containerId) {
       const container = document.getElementById(containerId);
       const list = OPTIONS[groupKey];
@@ -601,14 +687,27 @@
     // 4. 根据当前选择拼出完整提示词
     function buildPrompt() {
       const sceneItem = OPTIONS.scene[state.scene];
+      const actionItem = OPTIONS.action[state.action];
       const lightItem = OPTIONS.light[state.light];
       const cameraItem = OPTIONS.camera[state.camera];
+      const formatItem = OPTIONS.format[state.format];
+      const noPerson = Boolean(actionItem.isNoPerson);
+
+      const opening = noPerson
+        ? "自然写实风格，接近普通手机原相机实拍，画面保留细微颗粒感，空镜纪实感强，突出环境声音与氛围推进。"
+        : "自然写实风格，接近普通手机原相机实拍，画面保留细微颗粒感，人物表情自然、皮肤保留真实纹理。";
+
+      const sceneText = noPerson && sceneItem.emptyText ? sceneItem.emptyText : sceneItem.text;
+      const lightText = noPerson && lightItem.emptyText ? lightItem.emptyText : lightItem.text;
+      const cameraText = noPerson && cameraItem.emptyText ? cameraItem.emptyText : cameraItem.text;
 
       return (
-        "自然写实风格，接近普通手机原相机实拍，画面保留细微颗粒感，人物表情自然、皮肤保留真实纹理。" +
-        sceneItem.text + "；" +
-        lightItem.text + "；" +
-        cameraItem.text + "。" +
+        opening +
+        sceneText + "；" +
+        actionItem.text + "；" +
+        lightText + "；" +
+        cameraText + "；" +
+        formatItem.text + "。" +
         FIXED_ENDING
       );
     }
@@ -737,12 +836,36 @@
     function updatePrompt() {
       const fullPrompt = buildPrompt();
       const sceneLabel = OPTIONS.scene[state.scene].label;
+      const actionLabel = OPTIONS.action[state.action].label;
       const lightLabel = OPTIONS.light[state.light].label;
       const cameraLabel = OPTIONS.camera[state.camera].label;
+      const formatLabel = OPTIONS.format[state.format].label;
 
       promptOutput.textContent = fullPrompt;
       selectionSummary.textContent =
-        sceneLabel + " · " + lightLabel + " · " + cameraLabel + " · " + fullPrompt.length + " 字";
+        sceneLabel + " · " + actionLabel + " · " + lightLabel + " · " + cameraLabel + " · " + formatLabel + " · " + fullPrompt.length + " 字";
+    }
+
+    // 随机组合场景 + 动作 + 光线 + 镜头（保持当前时长/画幅不变）
+    function pickRandomCombo() {
+      const groups = ["scene", "action", "light", "camera"];
+      const prev = groups.map((k) => state[k]).join(",");
+      let next;
+
+      do {
+        next = {};
+        groups.forEach((k) => {
+          next[k] = Math.floor(Math.random() * OPTIONS[k].length);
+        });
+      } while (groups.map((k) => next[k]).join(",") === prev);
+
+      groups.forEach((k) => {
+        state[k] = next[k];
+        const radio = document.querySelector('input[name="' + k + '"][value="' + next[k] + '"]');
+        if (radio) radio.checked = true;
+      });
+
+      updatePrompt();
     }
 
     // 6. 复制文字到剪贴板（兼容直接双击打开本地文件的情况）
@@ -813,6 +936,8 @@
       }
     });
 
+    randomBtn.addEventListener("click", pickRandomCombo);
+
     clearHistoryBtn.addEventListener("click", () => {
       historyItems = [];
       saveHistory();
@@ -821,8 +946,10 @@
 
     // 初始化页面
     renderOptions("scene", "scene-options");
+    renderOptions("action", "action-options");
     renderOptions("light", "light-options");
     renderOptions("camera", "camera-options");
+    renderOptions("format", "format-options");
     updatePrompt();
     renderHistory();
   </script>
